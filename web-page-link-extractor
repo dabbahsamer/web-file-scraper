@@ -1,0 +1,46 @@
+
+---
+
+### 🧾 **קוד (קובץ `file_downloader.py`)**:
+```python
+import requests
+from bs4 import BeautifulSoup
+import urllib.parse
+import os
+
+def scrape_and_download(url, file_types=(".jpg", ".png", ".pdf", ".docx", ".zip")):
+    try:
+        response = requests.get(url)
+        response.raise_for_status()
+        soup = BeautifulSoup(response.text, "html.parser")
+
+        downloaded_files = []
+
+        for link in soup.find_all("a"):
+            href = link.get("href")
+            if href and href.endswith(file_types):
+                file_url = urllib.parse.urljoin(url, href)
+                try:
+                    file_response = requests.get(file_url)
+                    file_response.raise_for_status()
+                    file_name = os.path.basename(urllib.parse.urlparse(file_url).path)
+                    with open(file_name, "wb") as f:
+                        f.write(file_response.content)
+                    downloaded_files.append(file_name)
+                    print(f"Downloaded: {file_name}")
+                except requests.exceptions.RequestException as e:
+                    print(f"Failed to download {file_url}: {e}")
+                    downloaded_files.append(f"Failed: {file_url}")
+
+        return downloaded_files
+
+    except requests.exceptions.RequestException as e:
+        print(f"Failed to fetch {url}: {e}")
+        return []
+
+if __name__ == "__main__":
+    target_url = input("Enter the URL to scrape: ")
+    result = scrape_and_download(target_url)
+    print("Process completed. Summary:")
+    for item in result:
+        print("-", item)
